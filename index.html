@@ -1,0 +1,1235 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI — Ежедневная сводка новостей</title>
+
+<style>
+:root {
+    --background: #f7f5f6;
+    --white: #ffffff;
+    --text: #17151f;
+    --muted: #777480;
+    --accent: #7954b3;
+    --border: #e9e5ed;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+}
+
+.container {
+    max-width: 1160px;
+    margin: auto;
+    padding: 24px;
+}
+
+/* Шапка с городским пейзажем */
+
+.hero {
+    min-height: 230px;
+    padding: 42px;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background:
+        linear-gradient(90deg,
+            #f5edf3 3%,
+            rgba(245,237,243,.90) 32%,
+            rgba(245,237,243,.05) 100%),
+        url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1600&q=85')
+        center / cover;
+    background-color: #e8dce8;
+}
+
+.hero h1 {
+    font-size: clamp(28px, 4vw, 44px);
+    letter-spacing: -1.5px;
+    line-height: 1.08;
+    margin: 0 0 14px;
+}
+
+.hero p {
+    color: #666171;
+    line-height: 1.6;
+    font-size: 15px;
+    margin: 0;
+}
+
+.eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+/* Календарь */
+
+.calendar {
+    margin: 24px 0;
+    background: var(--white);
+    padding: 20px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+}
+
+.month-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.month-navigation {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+#monthTitle {
+    font-size: 18px;
+    font-weight: 700;
+    min-width: 145px;
+    text-align: center;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.arrow {
+    border: 1px solid var(--border);
+    background: white;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 22px;
+}
+
+.arrow:hover {
+    background: #eee6f8;
+}
+
+.days {
+    display: flex;
+    gap: 9px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #ded5e8 transparent;
+}
+
+.day {
+    flex: 0 0 48px;
+    height: 48px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: white;
+    position: relative;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.day strong {
+    font-size: 15px;
+}
+
+.day small {
+    font-size: 10px;
+    margin-top: 2px;
+    color: var(--muted);
+}
+
+.day:hover {
+    border-color: var(--accent);
+}
+
+.day.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+.day.active small {
+    color: white;
+}
+
+.day.has-news::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    background: #aa87d9;
+    border-radius: 50%;
+}
+
+.day.active::after {
+    background: white;
+}
+
+/* Заголовок новостей */
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin: 26px 0 18px;
+}
+
+.section-header h2 {
+    font-size: clamp(21px, 3vw, 28px);
+    margin: 0;
+    letter-spacing: -.7px;
+}
+
+.refresh {
+    padding: 9px 14px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.refresh:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.refresh:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+/* Новостные карточки */
+
+.news-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.news-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+    transition: .2s;
+}
+
+.news-card:hover {
+    transform: translateY(-3px);
+    border-color: #cfc0e4;
+    box-shadow: 0 8px 24px #30204908;
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.source-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: #f0eaf8;
+    font-size: 12px;
+}
+
+.news-time {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.news-card h3 {
+    font-size: 17px;
+    line-height: 1.45;
+    margin: 15px 0 8px;
+}
+
+.news-card p {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted);
+    margin: 0 0 18px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.read-more {
+    margin-top: auto;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.read-more:hover {
+    text-decoration: underline;
+}
+
+.empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 55px 20px;
+    background: white;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.status {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.7;
+    padding: 24px 0 10px;
+}
+
+#errors {
+    max-width: 750px;
+    margin: 0 auto;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+@media (max-width: 850px) {
+    .news-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 550px) {
+    .container {
+        padding: 12px;
+    }
+
+    .hero {
+        min-height: 210px;
+        padding: 25px;
+        border-radius: 18px;
+    }
+
+    .news-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .calendar {
+        padding: 14px;
+    }
+
+    .day {
+        flex-basis: 44px;
+        height: 44px;
+    }
+
+    .section-header h2 {
+        font-size: 20px;
+    }
+
+    .news-card {
+        min-height: 180px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="hero">
+        <div class="eyebrow">AI NEWS / DIGEST</div>
+        <h1>Ежедневная<br>сводка новостей</h1>
+        <p>
+            Искусственный интеллект и нейросети.<br>
+            Главные публикации из официальных источников.
+        </p>
+    </header>
+
+    <section class="calendar">
+        <div class="month-header">
+            <div class="month-navigation">
+                <button class="arrow" id="prevMonth"
+                    aria-label="Предыдущий месяц">‹</button>
+
+                <span id="monthTitle"></span>
+
+                <button class="arrow" id="nextMonth"
+                    aria-label="Следующий месяц">›</button>
+            </div>
+
+            <span id="monthCount" class="news-time"></span>
+        </div>
+
+        <div id="days" class="days"></div>
+    </section>
+
+    <section class="section-header">
+        <h2 id="newsTitle">Новости дня</h2>
+        <button class="refresh" id="refreshButton">
+            ↻ Обновить
+        </button>
+    </section>
+
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+        <button class="refresh" id="translationToggle" aria-pressed="true">Показать оригинал</button>
+        <span class="news-time" id="translationStatus" role="status">Автоперевод на русский включён</span>
+    </div>
+    <section id="newsGrid" class="news-grid"></section>
+
+    <footer class="status" id="status" aria-live="polite">
+        Загрузка новостей...
+    </footer>
+
+    <details id="errors" hidden>
+        <summary>Недоступные источники</summary>
+        <div id="errorList"></div>
+    </details>
+
+</main>
+
+<script>
+
+/* ==========================================
+   ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ НОВОСТЕЙ
+========================================== */
+
+const SOURCES = [
+    {
+        name: "OpenAI",
+        url: "https://openai.com/news/rss.xml",
+        type: "rss"
+    },
+    {
+        name: "Google DeepMind",
+        url: "https://deepmind.google/blog/rss.xml",
+        type: "rss"
+    },
+    {
+        name: "Google AI",
+        url: "https://blog.google/technology/ai/rss/",
+        type: "rss"
+    },
+    {
+        name: "Microsoft AI",
+        url: "https://blogs.microsoft.com/ai/feed/",
+        type: "rss"
+    },
+    {
+        name: "NVIDIA",
+        url: "https://blogs.nvidia.com/feed/",
+        type: "rss"
+    },
+    {
+        name: "Hugging Face",
+        url: "https://huggingface.co/blog/feed.xml",
+        type: "rss"
+    },
+    {
+        name: "Amazon AI",
+        url: "https://aws.amazon.com/blogs/machine-learning/feed/",
+        type: "rss"
+    },
+    {
+        name: "Alibaba Qwen",
+        url: "https://qwenlm.github.io/blog/index.xml",
+        type: "rss"
+    },
+    {
+        name: "Anthropic",
+        url: "https://www.anthropic.com/news",
+        type: "page"
+    },
+    {
+        name: "Meta AI",
+        url: "https://ai.meta.com/blog/",
+        type: "page"
+    },
+    {
+        name: "xAI",
+        url: "https://x.ai/news",
+        type: "page"
+    },
+    {
+        name: "Mistral AI",
+        url: "https://mistral.ai/news/",
+        type: "page"
+    },
+    {
+        name: "DeepSeek",
+        url: "https://api-docs.deepseek.com/news",
+        type: "page"
+    },
+    {
+        name: "Cohere",
+        url: "https://cohere.com/blog",
+        type: "page"
+    }
+];
+
+/* ==========================================
+   НАСТРОЙКИ
+========================================== */
+
+const STORAGE_KEY = "ai_news_archive_v1";
+const UPDATE_INTERVAL = 60 * 60 * 1000;
+
+const MONTHS = [
+    "Январь", "Февраль", "Март",
+    "Апрель", "Май", "Июнь",
+    "Июль", "Август", "Сентябрь",
+    "Октябрь", "Ноябрь", "Декабрь"
+];
+
+const WEEKDAYS = [
+    "вс", "пн", "вт", "ср",
+    "чт", "пт", "сб"
+];
+
+const today = new Date();
+
+let year = today.getFullYear();
+let month = today.getMonth();
+let selectedDay = today.getDate();
+let loading = false;
+let archive = [];
+
+try {
+    const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) archive = saved;
+} catch (error) {
+    console.warn("Архив недоступен", error);
+}
+
+const $ = id => document.getElementById(id);
+
+// Переводим только открытые карточки. Оригиналы в архиве сохраняются.
+const TRANSLATION_KEY = "ai_news_translations_ru_v1";
+let translationEnabled = true;
+let translationCache = {};
+try {
+    const cached = JSON.parse(localStorage.getItem(TRANSLATION_KEY) || "{}");
+    if (cached && typeof cached === "object" && !Array.isArray(cached)) {
+        translationCache = cached;
+    }
+} catch {}
+const translationPending = new Map();
+const translationQueue = [];
+let activeTranslations = 0;
+
+function runTranslationQueue() {
+    while (activeTranslations < 2 && translationQueue.length) {
+        activeTranslations++;
+        translationQueue.shift()().finally(() => {
+            activeTranslations--;
+            runTranslationQueue();
+        });
+    }
+}
+
+function translateText(text) {
+    if (!text || !/[a-zA-Z]/.test(text)) return Promise.resolve(text);
+    if (typeof translationCache[text] === "string") {
+        return Promise.resolve(translationCache[text]);
+    }
+    if (translationPending.has(text)) return translationPending.get(text);
+    const promise = new Promise((resolve, reject) => {
+        translationQueue.push(async () => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 12000);
+            try {
+                const params = new URLSearchParams({
+                    client: "gtx", sl: "auto", tl: "ru", dt: "t", q: text
+                });
+                const response = await fetch(
+                    "https://translate.googleapis.com/translate_a/single?" + params,
+                    { signal: controller.signal, credentials: "omit" }
+                );
+                if (!response.ok) throw new Error("Translation HTTP " + response.status);
+                const data = await response.json();
+                if (!Array.isArray(data[0])) throw new Error("Invalid translation");
+                const translated = data[0].map(part => part[0] || "").join("");
+                if (!translated.trim()) throw new Error("Empty translation");
+                translationCache[text] = translated;
+                const entries = Object.entries(translationCache).slice(-300);
+                translationCache = Object.fromEntries(entries);
+                try {
+                    localStorage.setItem(TRANSLATION_KEY, JSON.stringify(translationCache));
+                } catch {}
+                resolve(translated);
+            } catch (error) {
+                reject(error);
+            } finally {
+                clearTimeout(timeout);
+                translationPending.delete(text);
+            }
+        });
+    });
+    translationPending.set(text, promise);
+    runTranslationQueue();
+    return promise;
+}
+
+async function translateCard(card, title, description, item) {
+    if (!translationEnabled) return;
+    const note = document.createElement("span");
+    note.className = "news-time";
+    note.style.marginBottom = "12px";
+    note.textContent = "Переводим на русский…";
+    card.insertBefore(note, card.lastElementChild);
+    const results = await Promise.allSettled([
+        translateText(item.title), translateText(item.description)
+    ]);
+    if (!card.isConnected || !translationEnabled) return;
+    if (results[0].status === "fulfilled") title.textContent = results[0].value;
+    if (results[1].status === "fulfilled" && results[1].value) {
+        description.textContent = results[1].value;
+    }
+    note.textContent = results.some(result => result.status === "rejected")
+        ? "Перевод недоступен для части текста · показан оригинал"
+        : "Автоматический перевод";
+}
+
+/* ==========================================
+   ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+========================================== */
+
+function dateKey(date) {
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+function cleanText(value) {
+    const doc = new DOMParser().parseFromString(
+        value || "", "text/html"
+    );
+
+    doc.querySelectorAll("script, style").forEach(
+        element => element.remove()
+    );
+
+    return (doc.body.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function safeUrl(value, base) {
+    try {
+        const url = new URL(value, base);
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+            return null;
+        }
+
+        url.hash = "";
+        return url.href;
+    } catch {
+        return null;
+    }
+}
+
+function belongsToSource(link, source) {
+    const a = new URL(link).hostname.replace(/^www\./, "");
+    const b = new URL(source.url).hostname.replace(/^www\./, "");
+
+    return a === b || a.endsWith("." + b);
+}
+
+function makeNews(source, title, description, link, date) {
+    if (!title || !date || !link) return null;
+
+    const url = safeUrl(link, source.url);
+
+    if (!url || !belongsToSource(url, source)) {
+        return null;
+    }
+
+    const value = String(date).trim();
+
+    const published = new Date(
+        /^\d{4}-\d{2}-\d{2}$/.test(value)
+            ? value + "T00:00:00"
+            : value
+    );
+
+    if (Number.isNaN(published.getTime())) return null;
+
+    return {
+        source: source.name,
+        title: cleanText(title).slice(0, 300),
+        description: cleanText(description).slice(0, 500),
+        url: url,
+        date: published.toISOString(),
+        day: dateKey(published)
+    };
+}
+
+/* ==========================================
+   ЗАГРУЗКА ИСТОЧНИКОВ
+========================================== */
+
+async function download(url) {
+
+    const addresses = [
+        url,
+        "https://proxy.cors.dev/" + url
+    ];
+
+    for (const address of addresses) {
+        const controller = new AbortController();
+
+        const timer = setTimeout(
+            () => controller.abort(), 12000
+        );
+
+        try {
+            const response = await fetch(address, {
+                signal: controller.signal,
+                credentials: "omit"
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            return await response.text();
+
+        } catch (error) {
+            console.warn("Ошибка загрузки:", address);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    throw new Error("Источник недоступен");
+}
+
+/* ==========================================
+   ЧТЕНИЕ RSS И ATOM
+========================================== */
+
+function parseRSS(xml, source) {
+
+    const doc = new DOMParser().parseFromString(
+        xml, "text/xml"
+    );
+
+    if (doc.querySelector("parsererror")) {
+        throw new Error("Некорректный RSS");
+    }
+
+    const items = [...doc.querySelectorAll("item, entry")];
+
+    if (!items.length) {
+        throw new Error("Публикации не найдены");
+    }
+
+    function getText(item, names) {
+        for (const name of names) {
+            const element = item.getElementsByTagName(name)[0];
+
+            if (element?.textContent) {
+                return element.textContent;
+            }
+        }
+
+        return "";
+    }
+
+    return items.map(item => {
+
+        const links = [...item.getElementsByTagName("link")];
+
+        const atomLink = links.find(link =>
+            !link.getAttribute("rel") ||
+            link.getAttribute("rel") === "alternate"
+        );
+
+        const link = atomLink?.getAttribute("href") ||
+            atomLink?.textContent || "";
+
+        return makeNews(
+            source,
+            getText(item, ["title"]),
+            getText(item, [
+                "description",
+                "summary",
+                "content:encoded",
+                "content"
+            ]),
+            link,
+            getText(item, [
+                "pubDate",
+                "published",
+                "dc:date"
+            ])
+        );
+
+    }).filter(Boolean);
+}
+
+/* ==========================================
+   ЧТЕНИЕ ОФИЦИАЛЬНЫХ СТРАНИЦ
+========================================== */
+
+function parsePage(html, source) {
+
+    const doc = new DOMParser().parseFromString(
+        html, "text/html"
+    );
+
+    const result = [];
+
+    // Поиск структурированных новостных данных JSON-LD.
+
+    function inspect(node) {
+        if (!node || typeof node !== "object") return;
+
+        if (Array.isArray(node)) {
+            node.forEach(inspect);
+            return;
+        }
+
+        if (node.headline && node.datePublished) {
+
+            const link = node.url ||
+                node.mainEntityOfPage?.["@id"] ||
+                node.mainEntityOfPage;
+
+            if (typeof link === "string") {
+                const news = makeNews(
+                    source,
+                    node.headline,
+                    node.description || "",
+                    link,
+                    node.datePublished
+                );
+
+                if (news) result.push(news);
+            }
+        }
+
+        Object.values(node).forEach(inspect);
+    }
+
+    doc.querySelectorAll(
+        'script[type="application/ld+json"]'
+    ).forEach(script => {
+        try {
+            inspect(JSON.parse(script.textContent));
+        } catch {}
+    });
+
+    // Поиск обычных карточек с заголовком и датой.
+
+    doc.querySelectorAll(
+        "article, li, a[href]"
+    ).forEach(card => {
+
+        const heading = card.querySelector("h2, h3, h4");
+
+        const link = card.matches("a[href]")
+            ? card
+            : card.querySelector("a[href]") ||
+              card.closest("a[href]");
+
+        const time = card.querySelector("time");
+
+        if (!heading || !link) return;
+
+        let date = time?.getAttribute("datetime") ||
+            time?.textContent;
+
+        if (!date) {
+            const match = card.textContent.match(
+                /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4}\b/i
+            );
+
+            date = match?.[0];
+        }
+
+        if (!date) return;
+
+        const news = makeNews(
+            source,
+            heading.textContent,
+            card.querySelector("p")?.textContent || "",
+            link.getAttribute("href"),
+            date
+        );
+
+        if (news) result.push(news);
+    });
+
+    if (!result.length) {
+        throw new Error("Не удалось извлечь датированные новости");
+    }
+
+    return result;
+}
+
+/* ==========================================
+   СОХРАНЕНИЕ АРХИВА
+========================================== */
+
+function saveNews(items) {
+
+    const map = new Map();
+
+    [...archive, ...items].forEach(item => {
+        if (item && item.url && item.day) {
+            map.set(item.url, item);
+        }
+    });
+
+    archive = [...map.values()].sort(
+        (a, b) => new Date(b.date) - new Date(a.date)
+    );
+
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(archive)
+        );
+        return true;
+    } catch (error) {
+        console.warn("Не удалось сохранить архив", error);
+        return false;
+    }
+}
+
+/* ==========================================
+   ОТОБРАЖЕНИЕ КАЛЕНДАРЯ
+========================================== */
+
+function renderCalendar() {
+
+    $("monthTitle").textContent =
+        MONTHS[month] + " " + year;
+
+    const daysCount =
+        new Date(year, month + 1, 0).getDate();
+
+    $("days").replaceChildren();
+
+    const newsDays = new Set(
+        archive.map(item => item.day)
+    );
+
+    const prefix = dateKey(
+        new Date(year, month, 1)
+    ).slice(0, 7);
+
+    const monthTotal = archive.filter(
+        item => item.day.startsWith(prefix)
+    ).length;
+
+    $("monthCount").textContent =
+        monthTotal + " публикаций";
+
+    for (let day = 1; day <= daysCount; day++) {
+
+        const date = new Date(year, month, day);
+        const button = document.createElement("button");
+
+        button.className = "day";
+
+        if (day === selectedDay) {
+            button.classList.add("active");
+        }
+
+        if (newsDays.has(dateKey(date))) {
+            button.classList.add("has-news");
+        }
+
+        button.setAttribute(
+            "aria-pressed",
+            String(day === selectedDay)
+        );
+
+        const number = document.createElement("strong");
+        number.textContent = day;
+
+        const weekday = document.createElement("small");
+        weekday.textContent = WEEKDAYS[date.getDay()];
+
+        button.append(number, weekday);
+
+        button.addEventListener("click", () => {
+            selectedDay = day;
+            renderCalendar();
+            renderNews();
+        });
+
+        $("days").appendChild(button);
+    }
+
+    const active = $("days").querySelector(".active");
+
+    if (active) {
+        $("days").scrollLeft =
+            active.offsetLeft -
+            $("days").firstElementChild.offsetLeft - 96;
+    }
+}
+
+/* ==========================================
+   ОТОБРАЖЕНИЕ НОВОСТЕЙ
+========================================== */
+
+function renderNews() {
+
+    const selectedDate =
+        new Date(year, month, selectedDay);
+
+    const key = dateKey(selectedDate);
+
+    $("newsTitle").textContent =
+        "Новости за " +
+        selectedDate.toLocaleDateString("ru-RU", {
+            day: "numeric",
+            month: "long"
+        });
+
+    const news = archive.filter(
+        item => item.day === key
+    );
+
+    const grid = $("newsGrid");
+    grid.replaceChildren();
+
+    if (!news.length) {
+
+        const empty = document.createElement("div");
+        empty.className = "empty";
+
+        empty.textContent = loading
+            ? "Собираем новости из официальных источников..."
+            : "За этот день в архиве пока нет публикаций.";
+
+        grid.appendChild(empty);
+        return;
+    }
+
+    news.forEach(item => {
+
+        const card = document.createElement("article");
+        card.className = "news-card";
+
+        const top = document.createElement("div");
+        top.className = "card-top";
+
+        const source = document.createElement("div");
+        source.className = "source";
+
+        const logo = document.createElement("span");
+        logo.className = "source-logo";
+        logo.textContent = item.source.charAt(0);
+
+        const sourceName = document.createElement("span");
+        sourceName.textContent = item.source;
+
+        source.append(logo, sourceName);
+
+        const date = document.createElement("span");
+        date.className = "news-time";
+        date.textContent = new Date(item.date)
+            .toLocaleDateString("ru-RU");
+
+        top.append(source, date);
+
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+
+        const description = document.createElement("p");
+        description.textContent =
+            item.description || "Официальная публикация.";
+
+        const link = document.createElement("a");
+        link.className = "read-more";
+        link.textContent = "Читать в источнике →";
+        link.href = safeUrl(item.url) || "#";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        card.append(top, title, description, link);
+        grid.appendChild(card);
+        translateCard(card, title, description, item);
+    });
+}
+
+/* ==========================================
+   АВТОМАТИЧЕСКИЙ СБОР НОВОСТЕЙ
+========================================== */
+
+async function collectNews() {
+
+    if (loading) return;
+
+    loading = true;
+
+    $("refreshButton").disabled = true;
+    $("refreshButton").textContent = "Загрузка...";
+    $("status").textContent = "Обновляем источники...";
+
+    renderNews();
+
+    const results = await Promise.allSettled(
+
+        SOURCES.map(async source => {
+
+            const content = await download(source.url);
+
+            const news = source.type === "rss"
+                ? parseRSS(content, source)
+                : parsePage(content, source);
+
+            if (!news.length) {
+                throw new Error("Нет корректных публикаций");
+            }
+
+            return news;
+        })
+    );
+
+    const collected = [];
+    const failed = [];
+
+    results.forEach((result, index) => {
+
+        if (result.status === "fulfilled") {
+            collected.push(...result.value);
+        } else {
+            failed.push(SOURCES[index].name);
+        }
+    });
+
+    const saved = saveNews(collected);
+
+    loading = false;
+
+    renderCalendar();
+    renderNews();
+
+    $("refreshButton").disabled = false;
+    $("refreshButton").textContent = "↻ Обновить";
+
+    $("status").textContent =
+        "Последняя проверка: " +
+        new Date().toLocaleTimeString("ru-RU", {
+            hour: "2-digit",
+            minute: "2-digit"
+        }) +
+        " · Источники: " +
+        (SOURCES.length - failed.length) +
+        "/" + SOURCES.length +
+        " · В архиве: " + archive.length +
+        (saved ? "" : " · Архив не сохранён на устройстве");
+
+    $("errors").hidden = failed.length === 0;
+    $("errorList").textContent = failed.join(", ");
+}
+
+/* ==========================================
+   ПЕРЕКЛЮЧЕНИЕ МЕСЯЦЕВ
+========================================== */
+
+function changeMonth(direction) {
+
+    const date = new Date(year, month + direction, 1);
+
+    year = date.getFullYear();
+    month = date.getMonth();
+
+    selectedDay =
+        year === today.getFullYear() &&
+        month === today.getMonth()
+            ? today.getDate()
+            : 1;
+
+    renderCalendar();
+    renderNews();
+}
+
+$("prevMonth").addEventListener(
+    "click", () => changeMonth(-1)
+);
+
+$("nextMonth").addEventListener(
+    "click", () => changeMonth(1)
+);
+
+$("refreshButton").addEventListener(
+    "click", collectNews
+);
+
+$("translationToggle").addEventListener("click", () => {
+    translationEnabled = !translationEnabled;
+    $("translationToggle").setAttribute("aria-pressed", String(translationEnabled));
+    $("translationToggle").textContent = translationEnabled
+        ? "Показать оригинал" : "Перевести на русский";
+    $("translationStatus").textContent = translationEnabled
+        ? "Автоперевод на русский включён" : "Показаны оригинальные тексты";
+    renderNews();
+});
+
+/* ==========================================
+   ЗАПУСК САЙТА
+========================================== */
+
+renderCalendar();
+renderNews();
+
+collectNews();
+
+setInterval(collectNews, UPDATE_INTERVAL);
+
+</script>
+</body>
+</html>
